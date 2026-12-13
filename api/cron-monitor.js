@@ -622,7 +622,7 @@ const searchXiaohongshu = async (keyword, page, sort, noteType, noteTime, option
     if (justOneToken) providers.push('justone');
   }
 
-  let lastErr = null;
+  const failures = [];
   for (const provider of providers) {
     try {
       if (provider === 'justone') {
@@ -634,10 +634,16 @@ const searchXiaohongshu = async (keyword, page, sort, noteType, noteTime, option
         return returnMeta ? { results, provider } : results;
       }
     } catch (err) {
-      lastErr = err;
+      const message = String(err?.message || '');
+      const reason = /token invalid|unactivate|unauthori[sz]ed|invalid.*token|令牌无效/i.test(message)
+        ? 'credential_rejected'
+        : /余额|balance|credit|insufficient funds/i.test(message)
+          ? 'insufficient_balance'
+          : /timeout|abort/i.test(message) ? 'timeout' : 'request_failed';
+      failures.push(`${provider}: ${reason}`);
     }
   }
-  throw lastErr || new Error('All Xiaohongshu providers failed');
+  throw new Error(`Xiaohongshu providers failed (${failures.join(', ')})`);
 };
 
 const buildTwitterQuery = (keywords, opts) => {

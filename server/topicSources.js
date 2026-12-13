@@ -7,7 +7,7 @@ const freezeEntries = (entries) => Object.freeze(entries.map((entry) => Object.f
 
 export const DEFAULT_OFFICIAL_FEEDS = freezeEntries([
   { id: 'openai-news', name: 'OpenAI News', url: 'https://openai.com/news/rss.xml', allowedHosts: ['openai.com', 'www.openai.com'] },
-  { id: 'google-ai-blog', name: 'Google AI Blog', url: 'https://blog.google/technology/ai/rss/', allowedHosts: ['blog.google'] },
+  { id: 'google-ai-blog', name: 'Google AI Blog', url: 'https://blog.google/innovation-and-ai/technology/ai/rss/', allowedHosts: ['blog.google'] },
 ]);
 
 export const DEFAULT_GITHUB_REPOSITORIES = Object.freeze([
