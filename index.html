@@ -11,10 +11,19 @@
         .then(response => response.ok ? response.json() : null).catch(() => null);
     </script>
     <title>AI Insight Vault</title>
+    <style>
+      body{margin:0;background:#080e1b}
+      #early-feed{max-width:1160px;margin:auto}
+      #early-feed article{padding:16px;border-radius:14px;background:#101a30;border:1px solid #223753}
+      #early-feed a{color:#eff6ff;display:block;text-decoration:none}
+      #early-feed a:hover{text-decoration:underline}
+      #early-feed small{display:block;color:#a5b4fc}
+      #early-feed p{font-size:14px;color:#aebace;margin:6px 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    </style>
   </head>
   <body>
     <div id="root">
-      <section aria-label="采集速览" style="background:#101a30;color:#eee;padding:24px;min-height:100vh;font:16px/1.7 system-ui">
+      <section aria-label="采集速览" style="background:#080e1b;color:#eee;padding:24px;min-height:100vh;font:16px/1.7 system-ui">
         <strong>AI Insight Vault · 采集速览</strong>
         <div id="early-feed">正在读取采集结果…</div>
       </section>
@@ -29,7 +38,31 @@
           const stamp = document.createElement('p');
           stamp.textContent = '快照时间 ' + new Date(data.asOf).toLocaleString('zh-CN');
           fragment.append(stamp);
+          const grid = document.createElement('div');
+          grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:14px;margin:18px 0';
           const seen = new Set();
+          const posts = (data.cards || []).filter(x => ['Twitter','Xiaohongshu','Manual'].includes(x.platform))
+            .sort((a,b) => (b.metrics?.likes || 0) - (a.metrics?.likes || 0));
+          for (const post of posts) {
+            if (grid.childElementCount >= 6) break;
+            if (!/^https?:\/\//i.test(post.source_url) || seen.has(post.id)) continue;
+            seen.add(post.id);
+            const article = document.createElement('article');
+            const link = document.createElement('a');
+            link.href = post.source_url;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            const label = document.createElement('small');
+            label.textContent = [post.platform, post.author, post.date].filter(Boolean).join(' · ');
+            const title = document.createElement('strong');
+            title.textContent = post.title;
+            const description = document.createElement('p');
+            description.textContent = post.ai_analysis?.summary || '';
+            link.append(label, title, description);
+            article.append(link);
+            grid.append(article);
+          }
+          if (grid.childElementCount) fragment.append(grid);
           for (const item of [...data.recent.slice(0, 5), ...data.highlights]) {
             if (seen.has(item.id)) continue;
             seen.add(item.id);

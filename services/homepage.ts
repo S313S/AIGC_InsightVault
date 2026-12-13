@@ -28,10 +28,16 @@ function isDigest(value: any): value is HomepageDigest {
       value.remaining.length + value.highlights.length === value.latestIds.length));
 }
 export function readCachedHomepage(): HomepageDigest | null {
+  let embedded: HomepageDigest | null = null;
+  try {
+    const value = JSON.parse(document.getElementById('public-feed')?.textContent || 'null');
+    if (isDigest(value)) embedded = value;
+  } catch { /* No embedded data on the static fallback. */ }
   try {
     const value = JSON.parse(localStorage.getItem(storageKey) || 'null');
-    return isDigest(value) ? value : null;
-  } catch { return null; }
+    if (isDigest(value) && (!embedded || Date.parse(value.asOf) > Date.parse(embedded.asOf))) return value;
+  } catch { /* Storage is optional. */ }
+  return embedded;
 }
 declare global {
   interface Window { initialFeed?: Promise<unknown> }
