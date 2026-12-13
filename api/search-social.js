@@ -1,11 +1,10 @@
+import { buildTikhubSearchUrl } from '../server/tikhubSearch.js';
 // Vercel serverless function for searching social media content
 // Path: /api/search-social
 import { buildXiaohongshuWebUrl } from '../shared/xiaohongshuUrls.js';
 import { extractHashtagsFromText, pickSemanticCover } from '../shared/semanticCovers.js';
 
 const API_BASE = 'https://api.justoneapi.com';
-const API_BASE_TIKHUB = 'https://api.tikhub.io';
-const TIKHUB_SEARCH_PATH_DEFAULT = '/api/v1/xiaohongshu/app/search_notes';
 
 export default async function handler(req, res) {
     // CORS headers
@@ -153,16 +152,10 @@ async function searchXiaohongshuViaJustOne(keyword, page, sort, noteType, noteTi
 }
 
 async function searchXiaohongshuViaTikhub(keyword, page, sort, noteType, noteTime, token, limit) {
-    const params = new URLSearchParams({
-        keyword: String(keyword || ''),
-        page: String(page || 1),
-        sort_type: toTikhubSortType(sort),
-        filter_note_type: toTikhubNoteType(noteType),
-        filter_note_time: toTikhubNoteTime(noteTime),
-    });
-
-    const path = process.env.TIKHUB_XHS_SEARCH_PATH || TIKHUB_SEARCH_PATH_DEFAULT;
-    const endpoint = `${API_BASE_TIKHUB}${path}?${params.toString()}`;
+    const endpoint = buildTikhubSearchUrl(
+      process.env.TIKHUB_XHS_SEARCH_PATH, keyword, page, toTikhubSortType(sort),
+      toTikhubNoteType(noteType), toTikhubNoteTime(noteTime)
+    );
 
     const response = await fetch(endpoint, {
         headers: {

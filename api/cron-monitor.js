@@ -1,3 +1,4 @@
+import { buildTikhubSearchUrl } from '../server/tikhubSearch.js';
 // Vercel Cron: periodic social monitoring and trending ingestion
 
 import { createClient } from '@supabase/supabase-js';
@@ -329,8 +330,6 @@ const getCronOwnerContext = async (supabase) => {
 };
 
 const API_BASE_XHS = 'https://api.justoneapi.com';
-const API_BASE_TIKHUB = 'https://api.tikhub.io';
-const TIKHUB_SEARCH_PATH_DEFAULT = '/api/v1/xiaohongshu/app/search_notes';
 const DEFAULT_TIMEOUT_MS = 15000;
 
 const buildXhsImageUrl = (fileid) => {
@@ -571,16 +570,10 @@ const searchXiaohongshuViaJustOne = async (keyword, page, sort, noteType, noteTi
 };
 
 const searchXiaohongshuViaTikhub = async (keyword, page, sort, noteType, noteTime, token, limit, timeoutMs = DEFAULT_TIMEOUT_MS) => {
-  const params = new URLSearchParams({
-    keyword: String(keyword || ''),
-    page: String(page || 1),
-    sort_type: toTikhubSortType(sort),
-    filter_note_type: toTikhubNoteType(noteType),
-    filter_note_time: toTikhubNoteTime(noteTime)
-  });
-
-  const path = process.env.TIKHUB_XHS_SEARCH_PATH || TIKHUB_SEARCH_PATH_DEFAULT;
-  const endpoint = `${API_BASE_TIKHUB}${path}?${params.toString()}`;
+  const endpoint = buildTikhubSearchUrl(
+    process.env.TIKHUB_XHS_SEARCH_PATH, keyword, page, toTikhubSortType(sort),
+    toTikhubNoteType(noteType), toTikhubNoteTime(noteTime)
+  );
 
   const { response, data } = await fetchJson(endpoint, {
     headers: {
@@ -588,7 +581,7 @@ const searchXiaohongshuViaTikhub = async (keyword, page, sort, noteType, noteTim
     }
   }, timeoutMs);
   if (!response.ok) {
-    throw new Error(data?.message_zh || data?.message || `TikHub API error: ${response.status}`);
+    throw Object.assign(new Error(data?.message_zh || data?.message || 'TikHub request failed'), { status: response.status });
   }
   if (data?.code !== 200) {
     throw new Error(data?.message_zh || data?.message || `TikHub API error (code: ${data?.code})`);
@@ -640,7 +633,8 @@ const searchXiaohongshu = async (keyword, page, sort, noteType, noteTime, option
         : /余额|balance|credit|insufficient funds/i.test(message)
           ? 'insufficient_balance'
           : /timeout|abort/i.test(message) ? 'timeout' : 'request_failed';
-      failures.push(`${provider}: ${reason}`);
+      const status = Number.isInteger(err?.status) ? ` (HTTP ${err.status})` : '';
+      failures.push(`${provider}: ${reason}${status}`);
     }
   }
   throw new Error(`Xiaohongshu providers failed (${failures.join(', ')})`);

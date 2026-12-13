@@ -79,7 +79,7 @@ JUSTONEAPI_TOKEN / TIKHUB_API_TOKEN      # 小红书，二选一或都填（支�
 # 可选
 XHS_NOTE_PROVIDER            # auto | justone | tikhub，默认 auto
 XHS_SEARCH_PROVIDER          # auto | justone | tikhub，默认 auto
-TIKHUB_XHS_SEARCH_PATH       # 默认 /api/v1/xiaohongshu/app/search_notes
+TIKHUB_XHS_SEARCH_PATH       # 默认 /api/v1/xiaohongshu/app_v2/search_notes
 GITHUB_TOKEN                 # 可选；提高 GitHub API 限额
 TOPIC_OFFICIAL_MAX_FEEDS     # 默认 2；设为 0 可停用
 TOPIC_GITHUB_MAX_REPOS       # 默认 3；设为 0 可停用
