@@ -3,9 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!--public-feed-->
     <script>
       // Start the public feed before downloading the React application.
-      window.initialFeed = fetch('/api/homepage', { signal: AbortSignal.timeout(12000) })
+      const embedded = document.getElementById('public-feed');
+      window.initialFeed = embedded ? Promise.resolve(JSON.parse(embedded.textContent)) : fetch('/api/homepage', { signal: AbortSignal.timeout(12000) })
         .then(response => response.ok ? response.json() : null).catch(() => null);
     </script>
     <title>AI Insight Vault</title>
@@ -27,7 +29,10 @@
           const stamp = document.createElement('p');
           stamp.textContent = '快照时间 ' + new Date(data.asOf).toLocaleString('zh-CN');
           fragment.append(stamp);
+          const seen = new Set();
           for (const item of [...data.recent.slice(0, 5), ...data.highlights]) {
+            if (seen.has(item.id)) continue;
+            seen.add(item.id);
             if (!/^https?:\/\//i.test(item.url)) continue;
             const link = document.createElement('a');
             link.href = item.url;

@@ -1,6 +1,6 @@
 import { waitUntil } from '@vercel/functions';
 import { prepareHomepage } from '../server/homepageSnapshot.js';
-import { buildTikhubSearchUrl, tikhubSearchError } from '../server/tikhubSearch.js';
+import { buildTikhubSearchUrl, extractTikhubSearchNotes, tikhubSearchError } from '../server/tikhubSearch.js';
 // Vercel Cron: periodic social monitoring and trending ingestion
 
 import { createClient } from '@supabase/supabase-js';
@@ -518,33 +518,6 @@ const toTikhubNoteTime = (noteTime) => {
     '不限': '不限'
   };
   return map[s] || '不限';
-};
-
-const parseMaybeJson = (value) => {
-  if (typeof value !== 'string') return value;
-  try {
-    return JSON.parse(value);
-  } catch {
-    return value;
-  }
-};
-
-const extractTikhubSearchNotes = (payload) => {
-  const wrapper = parseMaybeJson(payload?.data);
-  if (!wrapper || typeof wrapper !== 'object') return [];
-
-  const candidates = [
-    wrapper?.items,
-    wrapper?.data?.items,
-    wrapper?.notes,
-    wrapper?.note_list,
-    wrapper?.feeds
-  ];
-  const list = candidates.find(Array.isArray) || [];
-
-  return list
-    .map((item) => (item && typeof item === 'object' && item.note ? item.note : item))
-    .filter((note) => note && typeof note === 'object' && note.id);
 };
 
 const searchXiaohongshuViaJustOne = async (keyword, page, sort, noteType, noteTime, token, limit, timeoutMs = DEFAULT_TIMEOUT_MS) => {
@@ -1331,7 +1304,7 @@ export default async function handler(req, res) {
           for (let attempt = 0; attempt <= effectiveXhsRetries; attempt += 1) {
             const startedAt = Date.now();
             try {
-              const response = await searchXiaohongshu(task.keyword, 1, 'popularity_descending', '_0', undefined, {
+              const response = await searchXiaohongshu(task.keyword, 1, attempt === 0 ? 'popularity_descending' : 'general', '_0', undefined, {
                 justOneToken,
                 tikhubToken,
                 limit: effectiveLimit,

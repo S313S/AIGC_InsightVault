@@ -20,6 +20,19 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       {
+        name: 'landing-fallback',
+        enforce: 'post',
+        generateBundle(_, bundle) {
+          const page = bundle['index.html'];
+          if (page?.type === 'asset') {
+            // Do not block the inline reading list on a separate stylesheet round trip.
+            page.source = String(page.source).replace('<link rel="stylesheet" crossorigin',
+              `<link rel="stylesheet" media="print" onload="this.media='all'" crossorigin`);
+            this.emitFile({type: 'asset', fileName: 'app.html', source: page.source});
+          }
+        },
+      },
+      {
         name: 'local-homepage-api',
         configureServer(server) {
           server.middlewares.use('/api/homepage', (req, res) => {

@@ -4,5 +4,19 @@
       "path": "/api/cron-monitor",
       "schedule": "0 0 * * *"
     }
+  ],
+  "functions": {
+    "api/landing.js": {
+      "includeFiles": "dist/index.html"
+    }
+  },
+  "routes": [
+    {
+      "src": "^/$",
+      "dest": "/api/landing"
+    },
+    {
+      "handle": "filesystem"
+    }
   ]
 }

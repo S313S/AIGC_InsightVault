@@ -1,4 +1,4 @@
-import { buildTikhubSearchUrl, tikhubSearchError } from '../server/tikhubSearch.js';
+import { buildTikhubSearchUrl, extractTikhubSearchNotes, tikhubSearchError } from '../server/tikhubSearch.js';
 // Vercel serverless function for searching social media content
 // Path: /api/search-social
 import { buildXiaohongshuWebUrl } from '../shared/xiaohongshuUrls.js';
@@ -54,33 +54,6 @@ export default async function handler(req, res) {
         return res.status(500).json({ error: error.message || 'Search failed' });
     }
 }
-
-const parseMaybeJson = (value) => {
-    if (typeof value !== 'string') return value;
-    try {
-        return JSON.parse(value);
-    } catch {
-        return value;
-    }
-};
-
-const extractTikhubSearchNotes = (payload) => {
-    const wrapper = parseMaybeJson(payload?.data);
-    if (!wrapper || typeof wrapper !== 'object') return [];
-
-    const candidates = [
-        wrapper?.items,
-        wrapper?.data?.items,
-        wrapper?.notes,
-        wrapper?.note_list,
-        wrapper?.feeds
-    ];
-    const list = candidates.find(Array.isArray) || [];
-
-    return list
-        .map((item) => (item && typeof item === 'object' && item.note ? item.note : item))
-        .filter((note) => note && typeof note === 'object' && note.id);
-};
 
 const toTikhubSortType = (sort) => {
     const s = String(sort || '').trim();
