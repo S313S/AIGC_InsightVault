@@ -36,17 +36,17 @@ test('cached topics initialize state before background network reads', () => {
 
 test('topic reads settle independently and failed reads preserve last good topics', () => {
   assert.match(source, /settlePrimaryLoadsIndependently\(\{[\s\S]*?cards:[\s\S]*?db\.getKnowledgeCards[\s\S]*?trending:[\s\S]*?db\.getTrendingCards[\s\S]*?topics:[\s\S]*?db\.getEditorialTopics/);
-  assert.match(source, /const \[cardsResult, trendingResult\] = await primarySettlements\.raw/);
+  assert.match(source, /const \[cardsResult\] = await primarySettlements\.raw/);
   assert.match(source, /const topicSettlementPromise = primarySettlements\.topics\.then/);
   assert.match(source, /const topicOutcome = await topicSettlementPromise/);
   assert.match(source, /const topicsLoad = getLoadResult\(topicsResult, \[\], 'Loading editorial topics'\)/);
   assert.match(source, /primaryHadFailure = rawPrimaryHadFailure \|\| topicOutcome\.hadFailure/);
   assert.match(source, /preserveOnFailedLoad\([\s\S]*?topicsLoad,[\s\S]*?dbTopics,[\s\S]*?baselineSnapshot\.topics\.length > 0/);
-  assert.match(source, /trending:\s*preserveOnFailedLoad\(trendingLoad, trendingSnapshot\.cards, hasBaselineData\)/);
+  assert.match(source, /trending: trendingRef\.current/);
 });
 
 test('raw evidence applies before a pending topic read', () => {
-  const rawSettledIndex = source.indexOf('const [cardsResult, trendingResult] = await primarySettlements.raw');
+  const rawSettledIndex = source.indexOf('const [cardsResult] = await primarySettlements.raw');
   const rawApplyIndex = source.indexOf('applyLoadedSnapshot(rawPrimarySnapshot)', rawSettledIndex);
   const topicsSettledIndex = source.indexOf('const topicOutcome = await topicSettlementPromise', rawSettledIndex);
 
@@ -56,7 +56,7 @@ test('raw evidence applies before a pending topic read', () => {
 });
 
 test('stale owner requests are rejected before raw or topic results can replace state', () => {
-  const rawSettledIndex = source.indexOf('const [cardsResult, trendingResult] = await primarySettlements.raw');
+  const rawSettledIndex = source.indexOf('const [cardsResult] = await primarySettlements.raw');
   const rawGuardIndex = source.indexOf('if (requestId !== loadRequestIdRef.current) return false;', rawSettledIndex);
   const rawApplyIndex = source.indexOf('applyLoadedSnapshot(rawPrimarySnapshot)', rawSettledIndex);
   const topicHandlerIndex = source.indexOf('const topicSettlementPromise = primarySettlements.topics.then');
@@ -70,7 +70,7 @@ test('stale owner requests are rejected before raw or topic results can replace 
 
 test('topic settlement is consumed before secondary reads can finish', () => {
   const handlerIndex = source.indexOf('const topicSettlementPromise = primarySettlements.topics.then');
-  const rawAwaitIndex = source.indexOf('const [cardsResult, trendingResult] = await primarySettlements.raw');
+  const rawAwaitIndex = source.indexOf('const [cardsResult] = await primarySettlements.raw');
   const secondaryAwaitIndex = source.indexOf('const [collectionsResult, collectionCountsResult, tasksResult] = await Promise.allSettled');
   const topicApplyIndex = source.indexOf('setTopics(topicSnapshot.topics)', handlerIndex);
 

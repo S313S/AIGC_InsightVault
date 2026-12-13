@@ -7,6 +7,7 @@ export const mergeLoadedSnapshot = (previousSnapshot, partialSnapshot) => ({
 });
 
 export const settlePrimaryLoadsIndependently = ({ cards, trending, topics }) => ({
+  trending: Promise.allSettled([trending]).then(([result]) => result),
   raw: Promise.allSettled([cards, trending]),
   topics: Promise.allSettled([topics]).then(([result]) => result),
 });

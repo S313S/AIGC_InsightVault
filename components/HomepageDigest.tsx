@@ -44,7 +44,8 @@ export function HomepageDigest({ revision }: { revision: number }) {
       <div className="mt-5 grid gap-5 md:grid-cols-2">
         <div><h3 className="font-semibold text-gray-100">最近采集精选</h3>
           <p className="mt-1 text-xs text-gray-400">{data.collectedAt ? date.format(Date.parse(data.collectedAt)) : '采集时间未知'} · 各来源最近一批</p>
-          {data.highlights.length ? <Items items={data.highlights}/> : <p className="mt-2 text-sm">暂无公开热点</p>}</div>
+          {data.highlights.length ? <Items items={data.highlights}/> : <p className="mt-2 text-sm">暂无公开热点</p>}
+          {!!data.remaining?.length && <details><summary className="cursor-pointer text-sm text-indigo-300">查看同批其余 {data.remaining.length} 条原文</summary><Items items={data.remaining}/></details>}</div>
         <div><h3 className="font-semibold text-gray-100">近三天新增 · {data.recent.length} 条</h3>
           <p className="mt-1 text-xs text-gray-400">按首次入库时间排列，展示仍在热点库中的公开内容</p>
           <Items items={data.recent.slice(0, 5)} showAddedAt/>

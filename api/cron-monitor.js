@@ -1,3 +1,5 @@
+import { waitUntil } from '@vercel/functions';
+import { prepareHomepage } from '../server/homepageSnapshot.js';
 import { buildTikhubSearchUrl, tikhubSearchError } from '../server/tikhubSearch.js';
 // Vercel Cron: periodic social monitoring and trending ingestion
 
@@ -730,6 +732,9 @@ const persistCronRunLog = async (supabase, payload) => {
       .insert(payload);
     if (error) {
       console.warn('[cron-monitor] failed to write cron_run_logs:', error.message || error);
+    }
+    if (payload.trigger_source === 'vercel_cron' || payload.success) {
+      waitUntil(prepareHomepage().catch(() => console.warn('[cron-monitor] homepage refresh failed')));
     }
   } catch (err) {
     console.warn('[cron-monitor] failed to write cron_run_logs:', err?.message || err);

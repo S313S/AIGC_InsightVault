@@ -35,3 +35,27 @@ test('Vercel bearer passes the cron authentication gate', async () => {
     if (role !== undefined) process.env.SUPABASE_SERVICE_ROLE_KEY = role;
   }
 });
+
+test('all selected titles are readable before the second card request', () => {
+  const rows = Array.from({ length: 51 }, (_, i) => ({
+    id: String(i), title: 'Title ' + i, platform: 'Twitter', tags: ['snapshot:2026-12-13T01:00:00Z'],
+    created_at: '2026-12-01T00:00:00Z', metrics: {likes:i}, raw_content: 'excluded',
+  }));
+  const digest = buildHomepageDigest(rows, Date.parse('2026-12-13T03:00:00Z'));
+  assert.equal(digest.highlights.length, 5);
+  assert.equal(digest.remaining.length, 46);
+  assert.equal(new Set([...digest.highlights, ...digest.remaining].map(x => x.id)).size, 51);
+  assert.ok(!JSON.stringify(digest).includes('excluded'));
+});
+
+test('snapshot carries ordered card summaries without private fields', () => {
+  const row = {id:'one', platform:'Twitter', tags:[], title:'example', summary:'s'.repeat(400),
+    source_url:'javascript:alert(1)', cover_image:'data:private', user_notes:'secret', owner_id:'secret',
+    collections:['secret'], raw_content:'secret', ai_analysis:{private:'secret'}};
+  const digest = buildHomepageDigest([row]);
+  assert.deepEqual(digest.cards.map(card => card.id), digest.latestIds);
+  assert.equal(digest.cards[0].ai_analysis.summary.length, 320);
+  assert.equal(digest.cards[0].source_url, '');
+  assert.equal(digest.cards[0].cover_image, '');
+  assert.ok(!JSON.stringify(digest).includes('secret'));
+});

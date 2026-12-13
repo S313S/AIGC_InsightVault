@@ -64,11 +64,11 @@ test('app resolves trending cards and collection time independently from knowled
   assert.match(appSource, /import \{ getLatestCollectionAt, resolveTrendingSnapshot \} from '\.\/shared\/collectionFreshness\.js'/);
   assert.match(
     appSource,
-    /const trendingSnapshot = resolveTrendingSnapshot\(\{[\s\S]*?ok:\s*trendingLoad\.ok,[\s\S]*?cards:\s*dbTrending,[\s\S]*?previousCards:\s*baselineSnapshot\.trending,[\s\S]*?previousCollectedAt:\s*baselineCollectedAt,[\s\S]*?\}\);/
+    /const snapshot = resolveTrendingSnapshot\(\{[\s\S]*?ok:\s*load\.ok,[\s\S]*?cards:\s*load\.value,[\s\S]*?previousCards:\s*baselineSnapshot\.trending,[\s\S]*?previousCollectedAt:\s*baselineCollectedAt,[\s\S]*?\}\);/
   );
   assert.match(
     appSource,
-    /trending:\s*preserveOnFailedLoad\(trendingLoad, trendingSnapshot\.cards, hasBaselineData\)/
+    /primarySettlements\.trending\.then[\s\S]*?setTrending\(snapshot\.cards\)[\s\S]*?setLastCollectedAt\(snapshot\.collectedAt\)[\s\S]*?setIsLoading\(false\)[\s\S]*?await primarySettlements\.raw/
   );
   assert.doesNotMatch(appSource, /setLastCollectedAt\(new Date\(\)\.toISOString\(\)\)/);
 });

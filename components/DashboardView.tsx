@@ -42,6 +42,8 @@ interface DashboardViewProps {
     trendingItems: KnowledgeCard[];
     topics: EditorialTopic[];
     isInitialLoading: boolean;
+    trendingFailed: boolean;
+    onRetryTrending: () => void;
     isTopicsLoading: boolean;
     isSyncing: boolean;
     lastCollectedAt: string | null;
@@ -70,6 +72,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     trendingItems,
     topics,
     isInitialLoading,
+    trendingFailed,
+    onRetryTrending,
     isTopicsLoading,
     isSyncing,
     lastCollectedAt,
@@ -318,7 +322,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     })}
                 </div>
 
-                {/* 2x3 Grid using vertical cards to match 'Picture 1' style */}
+                {trendingFailed && <p role="alert" className="mb-3 text-sm text-amber-300">
+                    {trendingItems.length ? '热点未能更新，保留上次内容。' : '热点卡片加载失败，可先查看上方采集速览。'}
+                    <button className="ml-2 underline" onClick={onRetryTrending}>重试</button>
+                </p>}
                 {isInitialLoading ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" aria-label="正在加载近期热点">
                         {Array.from({ length: 6 }, (_, index) => (
@@ -335,7 +342,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                             </div>
                         ))}
                     </div>
-                ) : hotPicks.length === 0 ? (
+                ) : trendingFailed && !trendingItems.length ? null : hotPicks.length === 0 ? (
                     <div className="rounded-xl border border-[#1e3a5f]/40 bg-[#0d1526]/40 p-8 text-center">
                         <p className="text-gray-300 text-sm">当前暂无社交原帖</p>
                         <p className="text-gray-500 text-xs mt-2">GitHub 与官方资料仍保留在下方事实证据中</p>
@@ -389,7 +396,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                             {item.title}
                                         </span>
                                         <span className="mb-3 min-w-0 flex-1 break-words text-sm text-gray-400 line-clamp-2">
-                                            {item.rawContent}
+                                            {item.rawContent || item.aiAnalysis?.summary}
                                         </span>
                                         <span className="mb-4 flex flex-wrap gap-1">
                                             {item.tags.filter(t => !t.startsWith('snapshot:')).slice(0, 2).map(tag => (

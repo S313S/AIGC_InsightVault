@@ -3,11 +3,48 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="preload" href="/api/homepage" as="fetch" crossorigin="anonymous" />
+    <script>
+      // Start the public feed before downloading the React application.
+      window.initialFeed = fetch('/api/homepage', { signal: AbortSignal.timeout(12000) })
+        .then(response => response.ok ? response.json() : null).catch(() => null);
+    </script>
     <title>AI Insight Vault</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <section aria-label="采集速览" style="background:#101a30;color:#eee;padding:24px;min-height:100vh;font:16px/1.7 system-ui">
+        <strong>AI Insight Vault · 采集速览</strong>
+        <div id="early-feed">正在读取采集结果…</div>
+      </section>
+    </div>
+    <script>
+      (() => {
+        const target = document.getElementById('early-feed');
+        let shown = 0;
+        function paint(data) {
+          if (!target.isConnected || !data || !(Date.parse(data.asOf) > shown)) return;
+          const fragment = document.createDocumentFragment();
+          const stamp = document.createElement('p');
+          stamp.textContent = '快照时间 ' + new Date(data.asOf).toLocaleString('zh-CN');
+          fragment.append(stamp);
+          for (const item of [...data.recent.slice(0, 5), ...data.highlights]) {
+            if (!/^https?:\/\//i.test(item.url)) continue;
+            const link = document.createElement('a');
+            link.href = item.url;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.style.cssText = 'display:block;color:#ddd;padding:6px 0';
+            link.textContent = item.platform + ' · ' + item.title;
+            fragment.append(link);
+          }
+          if (fragment.childElementCount < 2) return;
+          shown = Date.parse(data.asOf);
+          target.replaceChildren(fragment);
+        }
+        try { paint(JSON.parse(localStorage.getItem('insight-vault:public-homepage:v1'))); } catch {}
+        window.initialFeed.then(paint).catch(() => {});
+      })();
+    </script>
     <script type="module" src="/index.tsx"></script>
   </body>
 </html>

@@ -170,3 +170,12 @@ test('late topics merge with the latest non-topic slices instead of an earlier s
     tasks: [],
   });
 });
+
+test('feed is ready even when both vault and topics are stalled', async () => {
+  const cards = deferred(), topics = deferred();
+  const result = { ok: true, value: [{id: 'current'}] };
+  const reads = settlePrimaryLoadsIndependently({ cards: cards.promise, topics: topics.promise, trending: Promise.resolve(result) });
+  assert.deepEqual(await reads.trending, {status: 'fulfilled', value: result});
+  cards.resolve([]);
+  topics.resolve([]);
+});

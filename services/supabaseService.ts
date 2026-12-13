@@ -574,7 +574,11 @@ export const getKnowledgeCardsByCollectionIds = async (
 export const getPublicTrendingCards = async (signal: AbortSignal): Promise<KnowledgeCard[]> => {
     if (!supabase) return [];
     try {
-        const { latestIds } = await loadHomepage();
+        const { latestIds, cards } = await loadHomepage();
+        if (cards?.length === latestIds.length && cards.every((row, i) => row.id === latestIds[i])) {
+            return dedupeCards(cards.map(row => dbToCard(row, { isDetailLoaded: false })));
+        }
+        // Older CDN snapshots may only have IDs.
         const rows = [];
         for (let offset = 0; offset < latestIds.length; offset += 80) {
             const { data, error } = await supabase.from('knowledge_cards')

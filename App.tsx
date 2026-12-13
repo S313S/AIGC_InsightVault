@@ -179,6 +179,7 @@ const App: React.FC = () => {
 
   // Loading State
   const [isLoading, setIsLoading] = useState(!snapshotHasAnyData(bootstrapSnapshot));
+  const [trendingFailed, setTrendingFailed] = useState(false);
   const [isTopicsLoading, setIsTopicsLoading] = useState(
     isSupabaseConnected() && bootstrapSnapshot.topics.length === 0
   );
@@ -345,6 +346,24 @@ const App: React.FC = () => {
           trending: runCloudRead(signal => authUser ? db.getTrendingCards(signal) : db.getPublicTrendingCards(signal), []),
           topics: runCloudRead(signal => db.getEditorialTopics(signal), []),
         });
+        // Paint the feed independently of vault, topic and collection reads.
+        setTrendingFailed(false);
+        setIsLoading(!baselineSnapshot.trending.length);
+        const feedReady = primarySettlements.trending.then(result => {
+          if (requestId !== loadRequestIdRef.current || loadController.signal.aborted) return;
+          const load = getLoadResult<KnowledgeCard[]>(result, [], 'Loading trending cards');
+          const snapshot = resolveTrendingSnapshot({
+            ok: load.ok, cards: load.value, previousCards: baselineSnapshot.trending,
+            previousCollectedAt: baselineCollectedAt,
+          });
+          setTrendingFailed(!load.ok || (!load.value.length && !!baselineSnapshot.trending.length));
+          trendingRef.current = snapshot.cards;
+          setTrending(snapshot.cards);
+          lastCollectedAtRef.current = snapshot.collectedAt;
+          setLastCollectedAt(snapshot.collectedAt);
+          setIsLoading(false);
+          return load;
+        });
         const topicSettlementPromise = primarySettlements.topics.then((topicsResult) => {
           if (
             requestId !== loadRequestIdRef.current ||
@@ -403,25 +422,18 @@ const App: React.FC = () => {
 
           return { applied: true, hadFailure: !topicsLoad.ok };
         });
-        const [cardsResult, trendingResult] = await primarySettlements.raw;
+        const [cardsResult] = await primarySettlements.raw;
+        const trendingLoad = await feedReady;
+        if (!trendingLoad) return false;
 
         if (requestId !== loadRequestIdRef.current) return false;
 
         const cardsLoad = getLoadResult(cardsResult, [], 'Loading knowledge cards');
-        const trendingLoad = getLoadResult(trendingResult, [], 'Loading trending cards');
         const dbCards = cardsLoad.value;
         const dbTrending = trendingLoad.value;
-        const trendingSnapshot = resolveTrendingSnapshot({
-          ok: trendingLoad.ok,
-          cards: dbTrending,
-          previousCards: baselineSnapshot.trending,
-          previousCollectedAt: baselineCollectedAt,
-        });
-        const collectedAt = trendingSnapshot.collectedAt;
+        const collectedAt = lastCollectedAtRef.current;
         const rawPrimaryHadFailure = !cardsLoad.ok || !trendingLoad.ok;
         if (trendingLoad.ok) {
-          lastCollectedAtRef.current = collectedAt;
-          setLastCollectedAt(collectedAt);
           setNewTrendingCount(
             hasBaselineData ? countNewItemIds(baselineSnapshot.trending, dbTrending) : 0
           );
@@ -440,14 +452,20 @@ const App: React.FC = () => {
           previousSnapshot: baselineSnapshot,
           storedSnapshot,
         });
+        // A user may already have saved a visible post while the vault was loading.
+        const previousIds = new Set(baselineSnapshot.cards.map(card => card.id));
+        const added = cardsRef.current.filter(card => !previousIds.has(card.id));
+        const addedIds = new Set(added.map(card => card.id));
         const rawPrimarySnapshot = mergeLoadedSnapshot({
           ...baselineSnapshot,
           topics: topicsRef.current,
           collections: collectionsRef.current,
           tasks: tasksRef.current,
         }, {
-          cards: preserveOnFailedLoad(cardsLoad, primaryResolved.cards, hasBaselineData),
-          trending: preserveOnFailedLoad(trendingLoad, trendingSnapshot.cards, hasBaselineData),
+          cards: added.length
+            ? [...added, ...(cardsLoad.ok ? primaryResolved.cards : baselineSnapshot.cards).filter(card => !addedIds.has(card.id))]
+            : preserveOnFailedLoad(cardsLoad, primaryResolved.cards, hasBaselineData),
+          trending: trendingRef.current,
         });
 
         applyLoadedSnapshot(rawPrimarySnapshot);
@@ -460,7 +478,6 @@ const App: React.FC = () => {
         }
 
         hasCompletedInitialLoadRef.current = true;
-        if (showOverlay) setIsLoading(false);
 
         const cachedSnapshotAvailable = Boolean(lastSuccessfulDataRef.current || storedSnapshot);
         const primaryNotice = resolveLoadNotice({
@@ -2382,6 +2399,8 @@ const App: React.FC = () => {
                 trendingItems={trending}
                 topics={topics}
                 isInitialLoading={isLoading}
+                trendingFailed={trendingFailed}
+                onRetryTrending={handleRetryCloudLoad}
                 isTopicsLoading={isTopicsLoading}
                 isSyncing={isSyncing}
                 lastCollectedAt={lastCollectedAt}
