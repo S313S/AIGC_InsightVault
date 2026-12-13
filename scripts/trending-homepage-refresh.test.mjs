@@ -13,10 +13,8 @@ test('settings can refresh homepage trending data after a successful fetch', () 
 });
 
 test('app connects the settings refresh action to the existing data loader', () => {
-  assert.match(
-    appSource,
-    /onRefreshHomepage=\{\(\)\s*=>\s*loadData\(currentUserRef\.current,\s*\{\s*showOverlay:\s*false,\s*preserveNotice:\s*true\s*\}\)\}/s
-  );
+  assert.match(appSource, /setHomepageRevision\(value => value \+ 1\)/);
+  assert.match(appSource, /return loadData\(currentUserRef.current/);
   assert.match(appSource, /\): Promise<boolean> => \{/);
   assert.match(appSource, /return trendingLoad\.ok/);
 });

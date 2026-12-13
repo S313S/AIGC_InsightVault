@@ -18,6 +18,7 @@ import {
 import { normalizeLegacyFallbackCover } from '../shared/fallbackCovers.js';
 import { normalizeXiaohongshuSourceUrl } from '../shared/xiaohongshuUrls.js';
 import { buildCardIdentityKey, countCollectionItems } from '../shared/collectionCounts.js';
+import { loadHomepage } from './homepage';
 import { selectHomepageTrendingCards } from '../shared/collectionFreshness.js';
 
 // ============ 类型转换工具 ============
@@ -567,6 +568,26 @@ export const getKnowledgeCardsByCollectionIds = async (
     }
 
     return dedupeCards(rows.map(row => dbToCard(row, { isDetailLoaded: false })));
+};
+
+// Anonymous readers only need the selected public snapshots.
+export const getPublicTrendingCards = async (signal: AbortSignal): Promise<KnowledgeCard[]> => {
+    if (!supabase) return [];
+    try {
+        const { latestIds } = await loadHomepage();
+        const rows = [];
+        for (let offset = 0; offset < latestIds.length; offset += 80) {
+            const { data, error } = await supabase.from('knowledge_cards')
+                .select(CARD_LIST_SELECT_FIELDS).eq('is_public', true).eq('is_trending', true)
+                .in('id', latestIds.slice(offset, offset + 80)).abortSignal(signal);
+            if (error) throw error;
+            rows.push(...data);
+        }
+        return dedupeCards(rows.map(row => dbToCard(row, { isDetailLoaded: false })));
+    } catch (error) {
+        if (signal.aborted) throw error;
+        return getTrendingCards(signal);
+    }
 };
 
 export const getTrendingCards = async (signal?: AbortSignal): Promise<KnowledgeCard[]> => {

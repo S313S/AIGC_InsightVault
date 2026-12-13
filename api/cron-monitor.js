@@ -746,6 +746,8 @@ export default async function handler(req, res) {
   const host = req.headers?.host || 'localhost';
   const requestUrl = new URL(req.url || '/', `https://${host}`);
   const getQueryParam = (key) => requestUrl.searchParams.get(key);
+  const legacyToken = getQueryParam('token');
+  requestUrl.searchParams.delete('token');
   const requestQuery = Object.fromEntries(requestUrl.searchParams.entries());
   const triggerSource = detectTriggerSource(req);
   const runStartedAt = Date.now();
@@ -804,8 +806,8 @@ export default async function handler(req, res) {
 
   const cronSecret = process.env.CRON_SECRET;
   if (cronSecret) {
-    const token = req.headers['x-cron-secret'] || getQueryParam('token');
-    if (token !== cronSecret) {
+    const token = req.headers['x-cron-secret'] || legacyToken;
+    if (req.headers.authorization !== `Bearer ${cronSecret}` && token !== cronSecret) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
   }

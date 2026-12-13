@@ -171,6 +171,7 @@ const App: React.FC = () => {
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [homepageRevision, setHomepageRevision] = useState(0);
   const [activeView, setActiveView] = useState<ViewMode>('dashboard');
   const [loadNotice, setLoadNotice] = useState('');
   const [isDetailLoading, setIsDetailLoading] = useState(false);
@@ -341,7 +342,7 @@ const App: React.FC = () => {
         const topicRead = beginTopicFeedbackRead(topicFeedbackStateRef.current, targetOwnerId);
         const primarySettlements = settlePrimaryLoadsIndependently({
           cards: runCloudRead(signal => db.getKnowledgeCards({ signal }), []),
-          trending: runCloudRead(signal => db.getTrendingCards(signal), []),
+          trending: runCloudRead(signal => authUser ? db.getTrendingCards(signal) : db.getPublicTrendingCards(signal), []),
           topics: runCloudRead(signal => db.getEditorialTopics(signal), []),
         });
         const topicSettlementPromise = primarySettlements.topics.then((topicsResult) => {
@@ -2376,6 +2377,7 @@ const App: React.FC = () => {
           {activeView === 'dashboard' && (
             <div className="h-full overflow-y-auto p-3 sm:p-6">
               <DashboardView
+                homepageRevision={homepageRevision}
                 tasks={tasks}
                 trendingItems={trending}
                 topics={topics}
@@ -2655,7 +2657,10 @@ const App: React.FC = () => {
       {showSettings && canManageData && (
         <SettingsModal
           onClose={() => setShowSettings(false)}
-          onRefreshHomepage={() => loadData(currentUserRef.current, { showOverlay: false, preserveNotice: true })}
+          onRefreshHomepage={() => {
+            setHomepageRevision(value => value + 1);
+            return loadData(currentUserRef.current, { showOverlay: false, preserveNotice: true });
+          }}
           xhsMissingTokenItems={xhsMissingTokenItems}
           onApplyXhsTokenConfig={handleApplyXhsTokenConfig}
         />

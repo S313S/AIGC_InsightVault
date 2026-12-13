@@ -486,12 +486,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       if (traceConfig.platform !== 'all') {
         params.set('platform', traceConfig.platform === 'xiaohongshu' ? 'xhs' : 'twitter');
       }
-      if (traceConfig.token.trim()) {
-        params.set('token', traceConfig.token.trim());
-      }
-
       requestUrl = `/api/cron-monitor?${params.toString()}`;
-      const resp = await fetch(requestUrl, { method: 'GET' });
+      const resp = await fetch(requestUrl, {
+        method: 'GET',
+        headers: traceConfig.token.trim() ? { 'x-cron-secret': traceConfig.token.trim() } : {},
+      });
       const payload = await resp.json().catch(() => ({}));
       const outcome = resolveManualMonitorRunOutcome({
         ok: resp.ok,

@@ -7,6 +7,7 @@ import { hasXiaohongshuXsecToken, isXiaohongshuUrl, normalizeXiaohongshuSourceUr
 import { getSourceUrlOpenBlockReason, resolveOpenableSourceUrl } from '../shared/sourceUrls.js';
 import { getCollectionFreshness, getCollectionLabel, getLatestSnapshotByPlatform } from '../shared/collectionFreshness.js';
 import { getSyncLabel } from '../shared/syncFreshness.js';
+import { HomepageDigest } from './HomepageDigest';
 import { TopicRadarView } from './TopicRadarView';
 import { handleDialogKeyDown } from '../shared/dialogFocus.js';
 import { partitionTopicEvidence } from '../shared/topicPresentation.js';
@@ -36,6 +37,7 @@ const RANKING_ACCENT_CLASSES: Record<string, string> = {
 const SOCIAL_PLATFORMS = [Platform.Twitter, Platform.Xiaohongshu, Platform.Manual];
 
 interface DashboardViewProps {
+    homepageRevision: number;
     tasks: TrackingTask[];
     trendingItems: KnowledgeCard[];
     topics: EditorialTopic[];
@@ -63,6 +65,7 @@ interface DashboardViewProps {
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
+    homepageRevision,
     tasks,
     trendingItems,
     topics,
@@ -218,6 +221,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     return (
         <div className="flex flex-col h-full overflow-y-auto space-y-8 pb-12">
 
+            <HomepageDigest revision={homepageRevision} />
+
             {/* 1. Header & Stats Section */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="col-span-1 md:col-span-2 bg-gradient-to-br from-gray-900 to-indigo-900 rounded-2xl p-6 text-white shadow-lg">
@@ -255,7 +260,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         <span className="text-4xl font-bold text-gray-100">{totalItemsFound}</span>
                         {newItemsCount > 0 && (
                             <span className="text-sm text-green-400 font-medium bg-green-500/20 px-2 py-0.5 rounded-full">
-                                新增 {newItemsCount} 条
+                                较上次浏览新增 {newItemsCount} 条
                             </span>
                         )}
                     </div>
