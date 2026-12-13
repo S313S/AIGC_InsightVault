@@ -1,4 +1,4 @@
-import { buildTikhubSearchUrl } from '../server/tikhubSearch.js';
+import { buildTikhubSearchUrl, tikhubSearchError } from '../server/tikhubSearch.js';
 // Vercel Cron: periodic social monitoring and trending ingestion
 
 import { createClient } from '@supabase/supabase-js';
@@ -580,11 +580,8 @@ const searchXiaohongshuViaTikhub = async (keyword, page, sort, noteType, noteTim
       Authorization: `Bearer ${token}`
     }
   }, timeoutMs);
-  if (!response.ok) {
-    throw Object.assign(new Error(data?.message_zh || data?.message || 'TikHub request failed'), { status: response.status });
-  }
-  if (data?.code !== 200) {
-    throw new Error(data?.message_zh || data?.message || `TikHub API error (code: ${data?.code})`);
+  if (!response.ok || data?.code !== 200) {
+    throw tikhubSearchError(response.status, data);
   }
 
   let notes = extractTikhubSearchNotes(data).map(mapSearchResult);
@@ -634,7 +631,8 @@ const searchXiaohongshu = async (keyword, page, sort, noteType, noteTime, option
           ? 'insufficient_balance'
           : /timeout|abort/i.test(message) ? 'timeout' : 'request_failed';
       const status = Number.isInteger(err?.status) ? ` (HTTP ${err.status})` : '';
-      failures.push(`${provider}: ${reason}${status}`);
+      failures.push(provider === 'tikhub' && message.startsWith('TikHub HTTP ')
+        ? message : `${provider}: ${reason}${status}`);
     }
   }
   throw new Error(`Xiaohongshu providers failed (${failures.join(', ')})`);

@@ -1,4 +1,4 @@
-import { buildTikhubSearchUrl } from '../server/tikhubSearch.js';
+import { buildTikhubSearchUrl, tikhubSearchError } from '../server/tikhubSearch.js';
 // Vercel serverless function for searching social media content
 // Path: /api/search-social
 import { buildXiaohongshuWebUrl } from '../shared/xiaohongshuUrls.js';
@@ -163,11 +163,8 @@ async function searchXiaohongshuViaTikhub(keyword, page, sort, noteType, noteTim
         }
     });
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok) {
-        throw new Error(payload?.message_zh || payload?.message || `TikHub API error: ${response.status}`);
-    }
-    if (payload?.code !== 200) {
-        throw new Error(payload?.message_zh || payload?.message || `TikHub API error (code: ${payload?.code})`);
+    if (!response.ok || payload?.code !== 200) {
+        throw tikhubSearchError(response.status, payload);
     }
 
     let notes = extractTikhubSearchNotes(payload).map(mapSearchResult);
@@ -198,21 +195,23 @@ async function searchXiaohongshu(keyword, page, sort, noteType, noteTime, option
         if (justOneToken) providers.push('justone');
     }
 
-    let lastErr = null;
+    const failures = [];
     for (const provider of providers) {
         try {
             if (provider === 'justone') {
-                return await searchXiaohongshuViaJustOne(keyword, page, sort, noteType, noteTime, justOneToken, limit);
+                return { ...await searchXiaohongshuViaJustOne(keyword, page, sort, noteType, noteTime, justOneToken, limit), provider };
             }
             if (provider === 'tikhub') {
-                return await searchXiaohongshuViaTikhub(keyword, page, sort, noteType, noteTime, tikhubToken, limit);
+                return { ...await searchXiaohongshuViaTikhub(keyword, page, sort, noteType, noteTime, tikhubToken, limit), provider };
             }
         } catch (err) {
-            lastErr = err;
+            failures.push(provider === 'tikhub' && err.message.startsWith('TikHub HTTP ')
+                ? err.message
+                : provider + (/token invalid|unactivate/i.test(err.message) ? '：凭据被拒绝' : '：搜索请求失败'));
         }
     }
 
-    throw lastErr || new Error('All Xiaohongshu providers failed');
+    throw new Error(failures.join('；') || 'All Xiaohongshu providers failed');
 }
 
 const normalizeTwitterSort = (sort) => {
