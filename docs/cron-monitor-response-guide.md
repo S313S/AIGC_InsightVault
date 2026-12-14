@@ -124,3 +124,11 @@
 - `candidates`
 
 通常 `split=1` 时，`fetched` 会更高，覆盖更完整。
+
+## 小红书搜索故障时的蒲公英备用榜单
+
+仅在启用自动更新、定时 GET 请求通过 CRON_SECRET 的 Bearer 校验、已配置 TIKHUB_API_TOKEN 且原搜索渠道均失败后，才对失败关键词请求一次蒲公英。手动搜索、手动刷新、主渠道成功但结果为空、筛选后无内容均不触发。若需关闭，在部署环境设置 XHS_PGY_FALLBACK=off 并重新部署。
+
+- 需要令牌拥有 /api/v1/xiaohongshu/pgy/ 权限。每个关键词每次任务只取一页，最多 34 条。同轮超时或失败不重试，独立任务之间不共享次数。
+- 7 天为榜单统计窗口。按笔记实际发布时间过滤，默认近 3 天，并检查原文地址、关键词相关性以及现有质量条件。榜单可能只有标题，不能保证每个链接在平台端都能打开。
+- 在设置的运行详情中查看 API 调用汇总。tikhub_pgy 的 calls 是尝试次数，results 是初筛后条数。原始运行日志的 api_call_trace 记录 httpStatus、rawCount、recentCount、resultCount 和 durationMs。入库可能因去重或质量条件进一步减少。HTTP 200 空结果也可能计费，实际费用以供应商账单为准。

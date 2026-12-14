@@ -1,3 +1,4 @@
+import { createLeaderboardFallback } from '../server/xhsLeaderboard.js';
 import { waitUntil } from '@vercel/functions';
 import { prepareHomepage } from '../server/homepageSnapshot.js';
 import { buildTikhubSearchUrl, extractTikhubSearchNotes, tikhubSearchError } from '../server/tikhubSearch.js';
@@ -1140,6 +1141,15 @@ export default async function handler(req, res) {
     const snapshotTag = `snapshot:${snapshotId}`;
     const updatedTasks = [];
 
+    const pgyEnabled = Boolean(triggerSource === 'vercel_cron' && req.method === 'GET' &&
+      cronSecret && req.headers.authorization === 'Bearer ' + cronSecret &&
+      tikhubToken && shouldRunXhs && process.env.XHS_PGY_FALLBACK !== 'off');
+    effectivePayload.pgy_fallback = pgyEnabled;
+    const leaderboard = createLeaderboardFallback({
+      scheduled: pgyEnabled, token: tikhubToken, days: effectiveRecentDays,
+      limit: effectiveLimit, timeoutMs: effectiveXhsTimeoutMs, trace: apiCallTrace,
+    });
+
     let twitterQueried = false;
     let trustedQueryRan = false;
 
@@ -1352,7 +1362,13 @@ export default async function handler(req, res) {
             }
           }
           if (lastError) {
-            throw lastError;
+            // Paid fallback is deliberately outside the retry loop. Empty search is a success.
+            if (isNearTimeout()) {
+              runtimeGuardTriggered = true;
+              throw lastError;
+            }
+            results = await leaderboard(task.keyword, lastError);
+            usedProvider = 'tikhub_pgy';
           }
           platformTotals.xiaohongshu.completed = true;
           platformTotals.xiaohongshu.completedCalls += 1;
@@ -1490,7 +1506,9 @@ export default async function handler(req, res) {
 
     const uniqueByUrl = new Map();
     for (const r of allResults) {
-      if (r?.sourceUrl) uniqueByUrl.set(r.sourceUrl, r);
+      if (!r?.sourceUrl) continue;
+      const key = r.platform === 'Xiaohongshu' ? normalizeSourceUrl(r.sourceUrl) : r.sourceUrl;
+      if (!uniqueByUrl.has(key) || r.provider !== 'tikhub_pgy') uniqueByUrl.set(key, r);
     }
     const candidates = Array.from(uniqueByUrl.values());
     funnel.candidates = candidates.length;
@@ -1664,11 +1682,14 @@ export default async function handler(req, res) {
               cover_image: updatedRow.cover_image,
               metrics: updatedRow.metrics,
               content_type: updatedRow.content_type,
-              raw_content: updatedRow.raw_content,
-              ai_analysis: updatedRow.ai_analysis,
+              // PGY usually has only a title. Do not erase existing full text or analysis.
+              ...(candidate.provider === 'tikhub_pgy' ? {} : {
+                raw_content: updatedRow.raw_content,
+                ai_analysis: updatedRow.ai_analysis,
+                user_notes: updatedRow.user_notes,
+                collections: updatedRow.collections,
+              }),
               tags: mergedTags,
-              user_notes: updatedRow.user_notes,
-              collections: updatedRow.collections,
               is_trending: true
             })
             .eq('owner_id', ownerId)

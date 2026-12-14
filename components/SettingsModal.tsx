@@ -982,6 +982,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               const splitMode = log.effectiveParams?.split ? '按关键词分别查询' : '关键词合并查询';
 
               const twitterCalls = Number(log.apiCallsSummary?.byPlatform?.twitter?.calls || 0);
+              const pgy = log.apiCallsSummary?.byProvider?.tikhub_pgy;
               const xhsCalls = Number(log.apiCallsSummary?.byPlatform?.xiaohongshu?.calls || 0);
               const twitterResults = Number(log.apiCallsSummary?.byPlatform?.twitter?.results || 0);
               const xhsResults = Number(log.apiCallsSummary?.byPlatform?.xiaohongshu?.results || 0);
@@ -1087,6 +1088,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         <p className="text-[11px] text-gray-400">
                           概括：本次共请求 {apiCalls} 次（Twitter {twitterCalls} 次 / 小红书 {xhsCalls} 次）；拿到结果 {withResults} 次；返回条数 Twitter {twitterResults} 条 / 小红书 {xhsResults} 条。
                         </p>
+                        {pgy && <p className="text-[11px] text-indigo-300">
+                          小红书搜索失败后，蒲公英备用榜单请求了 {pgy.calls} 次。按时间和主题初筛后有 {pgy.results} 条，最终入库量另计。
+                        </p>}
                         <p className="text-[11px] text-gray-500">
                           字段：totalCalls=总请求数；callsWithResults=有结果的请求数；byPlatform=按平台拆分的调用次数与结果条数。
                         </p>
